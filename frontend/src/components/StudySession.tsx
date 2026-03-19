@@ -3,7 +3,7 @@ import type { Flashcard } from '../types';
 import { getTodaysCards, reviewCard, addCard, generateAnswer } from '../api';
 import { FlashCardComponent } from './FlashCard';
 
-type SessionState = 'loading' | 'error' | 'empty' | 'studying' | 'done' | 'adding';
+type SessionState = 'loading' | 'error' | 'idle' | 'studying' | 'done' | 'adding';
 
 interface ReviewStats {
   correct: number;
@@ -31,7 +31,7 @@ export const StudySession: React.FC = () => {
     try {
       const todayCards = await getTodaysCards();
       setCards(todayCards);
-      setSessionState(todayCards.length === 0 ? 'empty' : 'studying');
+      setSessionState('idle'); // Always start at idle so user can choose to start or add new cards
     } catch (err) {
       console.error('Erro ao buscar cards:', err);
       setErrorMsg('Não foi possível conectar ao servidor. Verifique se o backend está rodando.');
@@ -140,24 +140,53 @@ export const StudySession: React.FC = () => {
     );
   }
 
-  // ─── Empty (sem cards para hoje) ───────────────────────────────────────────
-  if (sessionState === 'empty') {
+  // ─── Idle (Tela inicial / Resumo antes de começar) ─────────────────────────
+  if (sessionState === 'idle') {
+    const isDoneToday = cards.length === 0 || currentIndex >= cards.length;
+    const remainingCards = Math.max(0, cards.length - currentIndex);
+
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 flex items-center justify-center p-4">
         <div className="bg-slate-800/60 backdrop-blur-sm border border-slate-700/50 rounded-2xl p-10 max-w-md w-full text-center shadow-2xl">
-          <div className="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto mb-6">
-            <svg className="w-8 h-8 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
+          <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6 ${isDoneToday ? 'bg-emerald-500/10 border border-emerald-500/30' : 'bg-indigo-500/10 border border-indigo-500/30'}`}>
+            {isDoneToday ? (
+              <svg className="w-8 h-8 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            ) : (
+              <svg className="w-8 h-8 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+            )}
           </div>
-          <h2 className="text-white text-2xl font-bold mb-3">Você está em dia! 🎉</h2>
-          <p className="text-slate-400 mb-2">Nenhum card para revisar agora.</p>
-          <p className="text-slate-500 text-sm mb-8">O algoritmo SRS vai te lembrar quando for hora de revisar novamente.</p>
+          
+          <h2 className="text-white text-2xl font-bold mb-3">
+            {isDoneToday ? 'Você está em dia! 🎉' : 'Hora de Estudar!'}
+          </h2>
+          
+          <p className="text-slate-400 mb-2">
+            {isDoneToday 
+              ? 'Nenhum card para revisar agora.' 
+              : `Você tem ${remainingCards} card${remainingCards > 1 ? 's' : ''} pendente${remainingCards > 1 ? 's' : ''}.`}
+          </p>
+          <p className="text-slate-500 text-sm mb-8">
+            {isDoneToday 
+              ? 'O algoritmo SRS vai te lembrar a hora certa de revisar novamente.' 
+              : 'O quanto antes revisar, melhor para sua memorização!'}
+          </p>
           
           <div className="flex flex-col gap-3">
+            {!isDoneToday && (
+              <button
+                onClick={() => setSessionState('studying')}
+                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-200 shadow-lg shadow-indigo-500/20"
+              >
+                {currentIndex > 0 ? 'Continuar Sessão' : 'Iniciar Sessão'}
+              </button>
+            )}
             <button
               onClick={() => setSessionState('adding')}
-              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-200 shadow-lg shadow-indigo-500/20"
+              className={`w-full font-semibold py-3 px-6 rounded-xl transition-all duration-200 ${isDoneToday ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20' : 'bg-slate-700/50 hover:bg-slate-700 text-white'}`}
             >
               Adicionar Novo Card
             </button>
@@ -165,7 +194,7 @@ export const StudySession: React.FC = () => {
               onClick={fetchCards}
               className="text-indigo-400 hover:text-indigo-300 text-sm font-medium transition-colors mt-2"
             >
-              Verificar novamente
+              Atualizar cards pendentes
             </button>
           </div>
         </div>
@@ -179,7 +208,7 @@ export const StudySession: React.FC = () => {
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 flex flex-col items-center justify-center p-4">
         <div className="w-full max-w-2xl mb-6">
           <button 
-            onClick={fetchCards}
+            onClick={() => setSessionState('idle')}
             className="flex items-center gap-2 text-indigo-400 hover:text-indigo-300 transition-colors text-sm font-medium"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -330,6 +359,7 @@ export const StudySession: React.FC = () => {
       cardIndex={currentIndex}
       totalCards={cards.length}
       onAnswer={handleAnswer}
+      onClose={() => setSessionState('idle')}
       isSubmitting={isSubmitting}
     />
   );

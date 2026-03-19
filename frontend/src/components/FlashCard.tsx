@@ -6,6 +6,7 @@ interface FlashCardProps {
   cardIndex: number;
   totalCards: number;
   onAnswer: (correct: boolean) => void;
+  onClose: () => void;
   isSubmitting: boolean;
 }
 
@@ -14,6 +15,7 @@ export const FlashCardComponent: React.FC<FlashCardProps> = ({
   cardIndex,
   totalCards,
   onAnswer,
+  onClose,
   isSubmitting,
 }) => {
   const [revealed, setRevealed] = useState(false);
@@ -29,16 +31,31 @@ export const FlashCardComponent: React.FC<FlashCardProps> = ({
     <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-4">
       {/* Header */}
       <div className="w-full max-w-2xl mb-6 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center">
-            <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.346.353A3.5 3.5 0 0115 18.5H9a3.5 3.5 0 01-2.192-.847l-.346-.353z" />
+        {/* Left side: Logo & Title */}
+        <div className="flex items-center gap-3 space-x-2">
+          <button 
+            onClick={onClose}
+            title="Fechar Sessão"
+            className="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors border border-slate-700/50"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
+          </button>
+          
+          <div className="flex items-center gap-2 border-l border-slate-700/50 pl-3">
+            <div className="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center">
+              <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.346.353A3.5 3.5 0 0115 18.5H9a3.5 3.5 0 01-2.192-.847l-.346-.353z" />
+              </svg>
+            </div>
+            <span className="text-indigo-300 font-semibold text-sm tracking-wide uppercase hidden sm:block">FlashCards SRS</span>
           </div>
-          <span className="text-indigo-300 font-semibold text-sm tracking-wide uppercase">FlashCards SRS</span>
         </div>
+        
+        {/* Right side: Counter */}
         <div className="text-right">
-          <p className="text-slate-400 text-xs">Card</p>
+          <p className="text-slate-400 text-xs uppercase tracking-wider">Card</p>
           <p className="text-white font-bold text-sm">{cardIndex + 1} / {totalCards}</p>
         </div>
       </div>
