@@ -1,0 +1,13 @@
+# Backend
+backend/node_modules/
+backend/dist/
+backend/.env
+backend/prisma/migrations/*.sql
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# General
+.DS_Store
+*.log

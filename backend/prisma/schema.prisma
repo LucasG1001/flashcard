@@ -1,0 +1,25 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Flashcard {
+  id          Int      @id @default(autoincrement())
+  question    String
+  answer      String
+  interval    Int      @default(0)
+  repetition  Int      @default(0)
+  ease_factor Float    @default(2.5)
+  next_review DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("flashcards")
+}
