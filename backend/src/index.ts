@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import { PrismaClient } from '@prisma/client';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 import { applyReview } from './lib/sm2';
 
 const app = express();
@@ -74,8 +75,8 @@ app.post('/cards', async (req: Request, res: Response, next: NextFunction) => {
     const { question, answer } = req.body as { question: string; answer: string };
 
     if (!question || !answer) {
-       res.status(400).json({ error: 'Campos "question" e "answer" são obrigatórios.' });
-       return;
+      res.status(400).json({ error: 'Campos "question" e "answer" são obrigatórios.' });
+      return;
     }
 
     const newCard = await prisma.flashcard.create({
@@ -91,6 +92,46 @@ app.post('/cards', async (req: Request, res: Response, next: NextFunction) => {
 
     res.status(201).json({ card: newCard });
   } catch (error) {
+    next(error);
+  }
+});
+
+
+// ─── POST /cards/generate-answer ──────────────────────────────────────────────
+// Gera uma resposta sugerida para o card usando IA do Google Gemini
+
+app.post('/cards/generate-answer', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { question } = req.body as { question: string };
+
+    if (!question) {
+      res.status(400).json({ error: 'Campo "question" é obrigatório.' });
+      return;
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      res.status(500).json({ error: 'Chave de API do Gemini não configurada no servidor.' });
+      return;
+    }
+
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: 'gemini-3-flash-preview' });
+
+    const prompt = `Você é um assistente especializado em ajudar a criar flashcards no estilo Spaced Repetition (SM-2). 
+Dado o conceito/pergunta abaixo, gere uma resposta clara, direta e objetiva, ideal para ser a "parte de tras" de um flashcard. Seja breve e preciso.
+
+Pergunta: "${question}"
+
+Resposta:`;
+
+    const result = await model.generateContent(prompt);
+    const response = await result.response;
+    const text = response.text();
+
+    res.json({ answer: text.trim() });
+  } catch (error) {
+    console.error('Erro na geração com Gemini:', error);
     next(error);
   }
 });

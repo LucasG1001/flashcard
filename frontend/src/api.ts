@@ -38,3 +38,12 @@ export async function addCard(question: string, answer: string): Promise<Flashca
   const { data } = await http.post<{ card: Flashcard }>('/cards', { question, answer });
   return data.card;
 }
+
+/**
+ * Generates an answer using Gemini AI.
+ * @param question - Card question
+ */
+export async function generateAnswer(question: string): Promise<string> {
+  const { data } = await http.post<{ answer: string }>('/cards/generate-answer', { question });
+  return data.answer;
+}

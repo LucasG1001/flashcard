@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import type { Flashcard } from '../types';
-import { getTodaysCards, reviewCard, addCard } from '../api';
+import { getTodaysCards, reviewCard, addCard, generateAnswer } from '../api';
 import { FlashCardComponent } from './FlashCard';
 
 type SessionState = 'loading' | 'error' | 'empty' | 'studying' | 'done' | 'adding';
@@ -22,6 +22,7 @@ export const StudySession: React.FC = () => {
   const [newQuestion, setNewQuestion] = useState('');
   const [newAnswer, setNewAnswer] = useState('');
   const [isSavingCard, setIsSavingCard] = useState(false);
+  const [isGeneratingAnswer, setIsGeneratingAnswer] = useState(false);
 
   const fetchCards = useCallback(async () => {
     setSessionState('loading');
@@ -86,6 +87,21 @@ export const StudySession: React.FC = () => {
       setSessionState('error');
     } finally {
       setIsSavingCard(false);
+    }
+  };
+
+  const handleGenerateAnswer = async () => {
+    if (!newQuestion.trim()) return;
+    setIsGeneratingAnswer(true);
+    try {
+      const generated = await generateAnswer(newQuestion);
+      setNewAnswer(generated);
+    } catch (err) {
+      console.error('Erro na IA:', err);
+      // Fallback behavior if AI fails doesn't crash the app, just alerts
+      alert('Não foi possível gerar a resposta com a IA no momento.');
+    } finally {
+      setIsGeneratingAnswer(false);
     }
   };
 
@@ -192,9 +208,28 @@ export const StudySession: React.FC = () => {
           </div>
           
           <div className="mb-8">
-            <label className="block text-slate-400 text-xs font-semibold uppercase tracking-widest mb-2" htmlFor="answer">
-              Resposta
-            </label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-slate-400 text-xs font-semibold uppercase tracking-widest" htmlFor="answer">
+                Resposta
+              </label>
+              
+              <button
+                type="button"
+                onClick={handleGenerateAnswer}
+                disabled={isGeneratingAnswer || !newQuestion.trim()}
+                className="flex items-center gap-1.5 text-xs font-medium text-emerald-400 hover:text-emerald-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20 hover:border-emerald-500/40"
+              >
+                {isGeneratingAnswer ? (
+                  <div className="w-3.5 h-3.5 border-2 border-emerald-400/50 border-t-emerald-400 rounded-full animate-spin" />
+                ) : (
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                )}
+                {isGeneratingAnswer ? 'Gerando...' : 'IA: Gerar Resposta'}
+              </button>
+            </div>
+            
             <textarea
               id="answer"
               required
@@ -202,7 +237,8 @@ export const StudySession: React.FC = () => {
               value={newAnswer}
               onChange={(e) => setNewAnswer(e.target.value)}
               className="w-full bg-slate-900/50 border border-slate-700 rounded-xl p-4 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors resize-none"
-              placeholder="Digite a resposta oculta..."
+              placeholder="Digite a resposta oculta ou use a IA para gerar..."
+              disabled={isGeneratingAnswer}
             />
           </div>
           

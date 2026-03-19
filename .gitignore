@@ -11,3 +11,7 @@ frontend/dist/
 # General
 .DS_Store
 *.log
+
+.env.docker
+.env
+.yml
